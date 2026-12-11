@@ -1,3 +1,5 @@
+import inspect
+
 from allauth.account.adapter import get_adapter as get_account_adapter
 from allauth.account.authentication import get_authentication_records
 from allauth.account.models import EmailAddress
@@ -14,6 +16,9 @@ from allauth_trusted_devices.utils import describe_user_agent
 # Some allauth flows (social login) record the authentication just before the Login object is
 # created, so a record slightly older than the login still belongs to it.
 RECORD_CLOCK_SKEW = 60
+
+# allauth 65.21 binds the records to a user and returns none when it is not given.
+_RECORDS_TAKE_USER = "user" in inspect.signature(get_authentication_records).parameters
 
 
 class DefaultTrustedDevicesAdapter:
@@ -43,7 +48,12 @@ class DefaultTrustedDevicesAdapter:
     def get_login_methods(self, request: HttpRequest, login) -> set[str]:
         """The allauth authentication methods used during this login attempt."""
         since = login.initiated_at - RECORD_CLOCK_SKEW
-        return {record.get("method") for record in get_authentication_records(request) if record.get("at", 0) >= since}
+        records = (
+            get_authentication_records(request, login.user)
+            if _RECORDS_TAKE_USER
+            else get_authentication_records(request)
+        )
+        return {record.get("method") for record in records if record.get("at", 0) >= since}
 
     def requires_confirmation(self, request: HttpRequest, login) -> bool:
         """Whether a new device must be confirmed by code, given the mode is ``confirm``."""

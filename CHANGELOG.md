@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.1 (2026-12-11)
+
+- With django-allauth 65.21 and later, a sign-in that used a method in
+  `TRUSTED_DEVICES_SKIP_CONFIRM_METHODS` still had to confirm a new device by code. Those allauth
+  versions return a session's authentication records only for the user they belong to, and the
+  package did not pass one.
+
 ## 0.4.0 (2026-10-02)
 
 - Removing a device signs that browser out on its next request (Remove button, admin action,
